@@ -1,0 +1,41 @@
+{
+  "targets": {"lab": {"url": "http://127.0.0.1:8080"}},
+  "probes": {
+    "wan_open": {
+      "target": "lab", "path": "/gateway", "field": ["wan_blocked"], "expected": false, "timeout": 2
+    },
+    "wan_blocked": {
+      "target": "lab", "path": "/gateway", "field": ["wan_blocked"], "expected": true, "timeout": 2
+    },
+    "lamp_power": {
+      "target": "lab", "path": "/device", "field": ["watts"], "op": "gte", "expected": 5,
+      "fresh": true, "timeout": 2
+    },
+    "boot_id": {"target": "lab", "path": "/device", "field": ["boot_id"], "timeout": 10}
+  },
+  "checks": {
+    "button_to_lamp": {
+      "action": "Press the lamp's test switch, then press Enter here.", "probes": ["lamp_power"]
+    }
+  },
+  "phases": [
+    {
+      "id": "baseline", "network": "online", "guard": "wan_open",
+      "prepare": "Confirm the Internet route is open and the lamp is off.", "checks": ["button_to_lamp"]
+    },
+    {
+      "id": "warm-outage", "network": "wan_blocked", "guard": "wan_blocked",
+      "prepare": "Block the WAN route and switch the lamp off.", "checks": ["button_to_lamp"]
+    },
+    {
+      "id": "cold-start", "network": "wan_blocked", "guard": "wan_blocked",
+      "prepare": "Confirm the WAN route is still blocked.",
+      "restart": "Restart the test controller and wait for its LAN API.", "boot_marker": "boot_id",
+      "checks": ["button_to_lamp"]
+    },
+    {
+      "id": "recovery", "network": "online", "guard": "wan_open",
+      "prepare": "Restore the WAN route and switch the lamp off.", "checks": ["button_to_lamp"]
+    }
+  ]
+}

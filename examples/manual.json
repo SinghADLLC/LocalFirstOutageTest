@@ -1,0 +1,31 @@
+{
+  "targets": {},
+  "probes": {},
+  "checks": {
+    "local_control": {
+      "action": "Start with the lamp off and use its physical control.",
+      "confirm": "Did the lamp turn on?"
+    }
+  },
+  "phases": [
+    {
+      "id": "baseline", "network": "online",
+      "prepare": "Check that the test system has Internet access.", "checks": ["local_control"]
+    },
+    {
+      "id": "warm-outage", "network": "wan_blocked",
+      "prepare": "Block Internet access for the test system while leaving its local network connected.",
+      "checks": ["local_control"]
+    },
+    {
+      "id": "cold-start", "network": "wan_blocked",
+      "prepare": "Confirm the Internet block is still active.",
+      "restart": "Restart the test controller and wait until it is available on the local network.",
+      "checks": ["local_control"]
+    },
+    {
+      "id": "recovery", "network": "online",
+      "prepare": "Restore Internet access for the test system.", "checks": ["local_control"]
+    }
+  ]
+}

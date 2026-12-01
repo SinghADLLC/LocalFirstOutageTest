@@ -1,0 +1,44 @@
+{
+  "targets": {
+    "ha": {"url": "http://192.168.50.20:8123", "token_env": "HA_TOKEN"}
+  },
+  "probes": {
+    "lamp_state": {
+      "target": "ha", "entity": "light.test_lamp", "expected": "on", "fresh": true, "timeout": 10
+    },
+    "lamp_power": {
+      "target": "ha", "entity": "sensor.test_plug_power", "op": "gte", "expected": 5,
+      "fresh": true, "timeout": 15
+    },
+    "boot_time": {"target": "ha", "entity": "sensor.controller_boot_time", "timeout": 90}
+  },
+  "checks": {
+    "button_to_lamp": {
+      "action": "Press the assigned physical test button, then press Enter here.",
+      "probes": ["lamp_state", "lamp_power"]
+    }
+  },
+  "phases": [
+    {
+      "id": "baseline", "network": "online",
+      "prepare": "Confirm Internet access for the test system and switch off the lamp.",
+      "checks": ["button_to_lamp"]
+    },
+    {
+      "id": "warm-outage", "network": "wan_blocked",
+      "prepare": "Block Internet access for the test system, leave its LAN and controller running, and switch off the lamp.",
+      "checks": ["button_to_lamp"]
+    },
+    {
+      "id": "cold-start", "network": "wan_blocked",
+      "prepare": "Confirm the WAN block is still active and the controller is still running. Wait for the separate restart prompt.",
+      "restart": "Restart the test controller with Internet access still blocked. When it is reachable over the LAN, switch off the lamp and continue.",
+      "boot_marker": "boot_time", "checks": ["button_to_lamp"]
+    },
+    {
+      "id": "recovery", "network": "online",
+      "prepare": "Restore Internet access for the test system and switch off the lamp.",
+      "checks": ["button_to_lamp"]
+    }
+  ]
+}
